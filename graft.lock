@@ -2,7 +2,7 @@
 # .php-app; the PHP repo's graft workflow moves `commit` on every push.
 repository = "https://github.com/scalpels-app/graft-demo-php"
 branch     = "main"
-commit     = "2ea2608333f562582dad585b15be15d7c687b0e8"
+commit     = "45e9326a2c3e736dfdd538c6eea15096cd250662"
 
 # The PHP code marked #[Ported], as it was when Rust took it over.
 # `app graft:check --accept` updates this after you port a change.
