@@ -1,0 +1,72 @@
+# Builds the app with the PHP app locked in graft.lock, checks that the two
+# agree (graft:check), runs the tests, and deploys main to Laravel Cloud.
+# The PHP repo's Graft workflow moves the lock on every push there, which
+# starts this workflow.
+#
+# Setup, once:
+#   - Repository secret LARAVEL_CLOUD_DEPLOY_HOOK: the environment's deploy
+#     hook (Cloud: Settings > Deployments), with push-to-deploy turned off.
+#   - Repository secret GRAFT_GITHUB_TOKEN, only when the PHP repo is private:
+#     a fine-grained token with Contents read on it.
+name: Graft
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: graft-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # php-embed releases are built for Laravel Cloud, which runs on arm64.
+    runs-on: ubuntu-24.04-arm
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: laravel
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@127.0.0.1/laravel
+      GRAFT_GITHUB_TOKEN: ${{ secrets.GRAFT_GITHUB_TOKEN }}
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v4
+      - name: One APP_KEY for both apps
+        run: echo "APP_KEY=base64:$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Check formatting
+        run: cargo fmt --all --check
+      - name: Build with the locked PHP app
+        run: |
+          ./build.sh
+          (cd .php-app && ../.php/bin/php ../.php/composer.phar install --no-interaction --prefer-dist --no-progress)
+      - name: Migrate the shared database
+        run: PHPRC=$PWD/php.ini ./app artisan migrate --force
+      - name: Check the Rust app and the PHP app agree
+        run: PHPRC=$PWD/php.ini ./app graft:check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Rust tests
+        run: ./build.sh test
+
+  deploy:
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to Laravel Cloud
+        env:
+          HOOK: ${{ secrets.LARAVEL_CLOUD_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "No LARAVEL_CLOUD_DEPLOY_HOOK secret; not deploying."; exit 0; fi
+          curl -fsS -X POST "$HOOK?commit_hash=$GITHUB_SHA"

@@ -1,0 +1,13 @@
+# The Laravel PHP app this app serves. ./graft.sh fetch checks it out in
+# .php-app; the PHP repo's graft workflow moves `commit` on every push.
+repository = "https://github.com/scalpels-app/graft-demo-php"
+branch     = "main"
+commit     = "f102c031e5ba800484d3fcf2bb4dd19ecbc1c416"
+
+# The PHP code marked #[Ported], as it was when Rust took it over.
+# `app graft:check --accept` updates this after you port a change.
+[ported]
+'App\Console\Commands\GuestbookStats' = "420fae58c691ac2cc320ea6952dc10fa6ca4098e05c4218535050ecbbed019bf"
+'App\Http\Controllers\Auth\LoginController::store' = "5355f89208f2b826279654c54967e97350bea5b6d65a8751bcbdb0cf378d8ceb"
+'App\Http\Controllers\GuestbookController::store' = "3251ef9b609dd10a5e64fd071c72222ecff935b475c1c9d66069c88743181ea8"
+'App\Jobs\ThankSigner' = "29c9943d6b50cacd97b7fdaf87a9c792461f35dcb6ad9f2a4c1dd06da1f3c90a"

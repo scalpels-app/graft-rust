@@ -1,0 +1,28 @@
+[package]
+name = "php-sapi"
+description = "Embeds PHP in a Rust server through its SAPI, per request (classic) or in long-running workers that run Laravel Octane: FrankenPHP for Rust."
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/scalpels-app/graft-rust"
+publish = false
+
+[dependencies]
+axum = "0.8"
+bytes = "1"
+crossbeam-channel = "0.5"
+ext-php-rs = { version = "0.17.2", features = ["embed"] }
+futures-util = "0.3"
+http = "1"
+tokio = { version = "1", features = ["sync"] }
+tokio-stream = "0.1"
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.7", features = ["fs"] }
+tracing = "0.1"
+
+[build-dependencies]
+cc = "1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
+tracing-subscriber = "0.3"

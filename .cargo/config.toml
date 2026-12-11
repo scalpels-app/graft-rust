@@ -1,0 +1,4 @@
+# The PHP that php-sapi links: an unpacked php-embed archive in .php/ (build.sh puts it there).
+[env]
+PHP_EMBED_ROOT = { value = ".php", relative = true }
+PHP_CONFIG = { value = ".php/bin/php-config", relative = true }
