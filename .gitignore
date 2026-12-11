@@ -22,3 +22,4 @@
 /storage/framework/air-queue
 Thumbs.db
 /target
+/.libclang

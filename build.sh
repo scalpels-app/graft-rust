@@ -40,6 +40,42 @@ if [ -n "$built" ] && [ "$built" != "$PWD/.php" ]; then
 	sed -i "s#$built#$PWD/.php#g" .php/bin/php-config
 fi
 
+# ext-php-rs generates its PHP bindings with libclang. Where none is installed,
+# as in Laravel Cloud's build image, use the self-contained libclang 18 from
+# PyPI's libclang wheel, with clang 18's builtin headers (stddef.h,
+# arm_neon.h) from Zig 0.13's wheel, where libclang looks for them.
+unwheel() { # wheel, member prefix, directory
+	if command -v unzip >/dev/null; then
+		unzip -q "$1" "$2*" -d "$3"
+	else
+		python3 -I -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); z.extractall(sys.argv[3], [n for n in z.namelist() if n.startswith(sys.argv[2])])' "$1" "$2" "$3"
+	fi
+}
+if [ -z "${LIBCLANG_PATH:-}" ] && ! ls /usr/lib/llvm-*/lib/libclang*.so* /usr/lib/*/libclang*.so* /usr/lib64/libclang*.so* >/dev/null 2>&1; then
+	case $(uname -m) in
+	aarch64) wheel=manylinux2014_aarch64 sum=54dda940a4a0491a9d1532bf071ea3ef26e6dbaf03b5000ed94dd7174e8f9592 ;;
+	x86_64) wheel=manylinux2010_x86_64 sum=c533091d8a3bbf7460a00cb6c1a71da93bffe148f172c7d03b1c31fbf8aa2a0b ;;
+	*) echo "build.sh: install libclang (ext-php-rs needs it)" >&2 && exit 1 ;;
+	esac
+	if [ ! -f .libclang/clang/18/include/stddef.h ]; then
+		rm -rf .libclang && mkdir -p .libclang/clang/18
+		pypi=https://files.pythonhosted.org/packages
+		curl -fsSL --retry 5 -o .libclang/libclang.whl "$pypi/py2.py3/l/libclang/libclang-18.1.1-py2.py3-none-$wheel.whl"
+		# The headers are the same on every platform.
+		curl -fsSL --retry 5 -o .libclang/zig.whl "$pypi/py3/z/ziglang/ziglang-0.13.0-py3-none-manylinux_2_12_x86_64.manylinux2010_x86_64.musllinux_1_1_x86_64.whl"
+		sha256sum -c - <<-SUMS
+			$sum  .libclang/libclang.whl
+			3ce0c9f16547e5d61b32e0d226926e9a2552ef4b91fccf7ab5ea1a623a77824b  .libclang/zig.whl
+		SUMS
+		unwheel .libclang/libclang.whl libclang-18.1.1.data/platlib/clang/native/libclang.so .libclang/wheel
+		unwheel .libclang/zig.whl ziglang/lib/include/ .libclang/wheel
+		mv .libclang/wheel/libclang-18.1.1.data/platlib/clang/native/libclang.so .libclang/
+		mv .libclang/wheel/ziglang/lib/include .libclang/clang/18/
+		rm -rf .libclang/wheel .libclang/*.whl
+	fi
+	export LIBCLANG_PATH=$PWD/.libclang
+fi
+
 # .cargo/config.toml points php-sapi at .php (PHP_EMBED_ROOT, PHP_CONFIG).
 if [ "${1:-}" = test ]; then
 	export PHPRC=$PWD/php.ini

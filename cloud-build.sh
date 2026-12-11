@@ -29,6 +29,6 @@ if [ -d .php-app/vendor/scalpels/graft ]; then
 	./app artisan graft:cache
 fi
 
-# PHP is inside ./app now; the libraries, headers and Cargo's build output
+# PHP is inside ./app now; the libraries, headers, libclang and Cargo's build output
 # would only weigh down the deploy.
-rm -rf .php/lib .php/include target
+rm -rf .php/lib .php/include target .libclang
