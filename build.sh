@@ -74,7 +74,11 @@ if [ -z "${LIBCLANG_PATH:-}" ] && ! ls /usr/lib/llvm-*/lib/libclang*.so* /usr/li
 		rm -rf .libclang/wheel .libclang/*.whl
 	fi
 	export LIBCLANG_PATH=$PWD/.libclang
-	export BINDGEN_EXTRA_CLANG_ARGS="-isystem $PWD/.libclang/clang/18/include ${BINDGEN_EXTRA_CLANG_ARGS:-}"
+	# bindgen asks a clang binary for its builtin headers; with none, use these.
+	clang=$(command -v clang || find /usr/bin /usr/local/bin -name 'clang-[0-9]*' -executable 2>/dev/null | head -1)
+	if [ -z "$clang" ] || [ ! -x "$clang" ]; then
+		export BINDGEN_EXTRA_CLANG_ARGS="-isystem $PWD/.libclang/clang/18/include ${BINDGEN_EXTRA_CLANG_ARGS:-}"
+	fi
 fi
 
 # .cargo/config.toml points php-sapi at .php (PHP_EMBED_ROOT, PHP_CONFIG).
