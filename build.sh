@@ -43,7 +43,7 @@ fi
 # ext-php-rs generates its PHP bindings with libclang. Where none is installed,
 # as in Laravel Cloud's build image, use the self-contained libclang 18 from
 # PyPI's libclang wheel, with clang 18's builtin headers (stddef.h,
-# arm_neon.h) from Zig 0.13's wheel, where libclang looks for them.
+# arm_neon.h) from Zig 0.13's wheel.
 unwheel() { # wheel, member prefix, directory
 	if command -v unzip >/dev/null; then
 		unzip -q "$1" "$2*" -d "$3"
@@ -74,6 +74,7 @@ if [ -z "${LIBCLANG_PATH:-}" ] && ! ls /usr/lib/llvm-*/lib/libclang*.so* /usr/li
 		rm -rf .libclang/wheel .libclang/*.whl
 	fi
 	export LIBCLANG_PATH=$PWD/.libclang
+	export BINDGEN_EXTRA_CLANG_ARGS="-isystem $PWD/.libclang/clang/18/include ${BINDGEN_EXTRA_CLANG_ARGS:-}"
 fi
 
 # .cargo/config.toml points php-sapi at .php (PHP_EMBED_ROOT, PHP_CONFIG).
