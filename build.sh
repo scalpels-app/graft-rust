@@ -34,6 +34,12 @@ if [ "$(cat .php/.source 2>/dev/null)" != "$want" ] || [ ! -f .php/lib/libphp.a 
 	echo "$want" >.php/.source
 fi
 
+# php-config names the directory PHP was built in; ext-php-rs reads the headers' path from it.
+built=$(sed -n 's/^prefix="\(.*\)"$/\1/p' .php/bin/php-config)
+if [ -n "$built" ] && [ "$built" != "$PWD/.php" ]; then
+	sed -i "s#$built#$PWD/.php#g" .php/bin/php-config
+fi
+
 # .cargo/config.toml points php-sapi at .php (PHP_EMBED_ROOT, PHP_CONFIG).
 if [ "${1:-}" = test ]; then
 	export PHPRC=$PWD/php.ini
