@@ -7,6 +7,10 @@ pub fn create() -> Application {
 }
 
 pub fn configure() -> ApplicationBuilder {
+    // Tests don't run main's graft::boot, so share DATABASE_URL and the other
+    // settings with the PHP app here, before it starts.
+    static SHARE_ENV: std::sync::Once = std::sync::Once::new();
+    SHARE_ENV.call_once(graft::share_env);
     crate::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_envs([
