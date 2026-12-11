@@ -55,7 +55,7 @@ To take over another piece: write it in Rust, mark the PHP code `#[Ported(to: 'r
 
 ## Environment
 
-`graft::boot` loads `.env`, then gives both apps Laravel PHP's defaults: database sessions, cache and queues, the `<app-slug>-session` cookie, `DATABASE_URL` as PHP's `DB_URL` with `DB_CONNECTION=pgsql`, and `REDIS_CLIENT=predis` (php-embed has no phpredis). It tells PHP `GRAFT_RUNTIME=rust` and `GRAFT_QUEUE=rust`. Variables you set win.
+`graft::boot` loads `.env`, then gives both apps Laravel PHP's defaults: database sessions, cache and queues, the `<app-slug>-session` cookie, `DATABASE_URL` as PHP's `DB_URL` with `DB_CONNECTION=pgsql`, and `REDIS_CLIENT=predis` (set `REDIS_CLIENT=phpredis` to use the phpredis extension php-embed includes). It tells PHP `GRAFT_RUNTIME=rust` and `GRAFT_QUEUE=rust`. Variables you set win.
 
 | Variable | Default |
 | --- | --- |

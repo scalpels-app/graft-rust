@@ -10,8 +10,8 @@ use std::env;
 ///   Variables already set win, as they do in both frameworks.
 /// - Keeps sessions, the cache and queues in the database, as Laravel PHP's
 ///   skeleton does (Laravel for Rust defaults to cookies and memory).
-/// - Points Laravel Classic at predis (`REDIS_CLIENT`), since php-embed has no
-///   phpredis extension.
+/// - Points Laravel Classic at predis (`REDIS_CLIENT`), which is pure PHP. Set
+///   `REDIS_CLIENT=phpredis` to use the phpredis extension php-embed includes.
 /// - Names the session cookie as Laravel Classic does: `APP_NAME`'s slug plus
 ///   `-session`.
 /// - Hands `DATABASE_URL` to Laravel Classic as `DB_URL`, with `DB_CONNECTION`
@@ -34,7 +34,7 @@ pub fn share_env() {
     ] {
         set_default(name, value);
     }
-    // php-embed builds have no phpredis extension; predis is pure PHP.
+    // predis is pure PHP; php-embed also includes phpredis for apps that set it.
     set_default("REDIS_CLIENT", "predis");
     let app_name = var("APP_NAME").unwrap_or_else(|| "laravel".into());
     set_default("SESSION_COOKIE", &format!("{}-session", crate::slug(&app_name)));
